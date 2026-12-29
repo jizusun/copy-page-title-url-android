@@ -1,3 +1,3 @@
 # Copy Page Title URL
 
-An Android app for copying web pages as Markdown links.
+A small Android app for copying web page titles and URLs as Markdown links.
