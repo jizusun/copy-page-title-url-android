@@ -19,4 +19,12 @@ class SharedPageTest {
             SharedPage.parse("Two pages https://a.example https://b.example", "Two pages"),
         )
     }
+
+    @Test
+    fun `does not treat a subject containing only the url as a title`() {
+        assertEquals(
+            SharedPage(listOf("https://example.com/"), null),
+            SharedPage.parse("https://example.com/", "https://example.com/"),
+        )
+    }
 }

@@ -5,7 +5,8 @@ data class SharedPage(val urls: List<String>, val title: String?) {
         fun parse(text: String, subject: String?): SharedPage {
             val urls = Regex("https?://[^\\s]+").findAll(text).map { it.value }.toList()
             if (urls.size != 1) return SharedPage(urls, null)
-            val title = subject ?: urls.fold(text) { remaining, url -> remaining.replace(url, "") }.trim()
+            val title = subject?.trim()?.takeIf { it.isNotBlank() && it != urls.single() }
+                ?: text.replace(urls.single(), "").trim()
             return SharedPage(urls, title.ifBlank { null })
         }
     }
