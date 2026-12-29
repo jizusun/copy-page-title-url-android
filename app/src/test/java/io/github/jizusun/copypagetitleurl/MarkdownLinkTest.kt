@@ -19,4 +19,12 @@ class MarkdownLinkTest {
             MarkdownLink.format(" A [page]\n\\ title ", "https://example.com/a(b)"),
         )
     }
+
+    @Test
+    fun `preserves markdown syntax and entity references literally`() {
+        assertEquals(
+            "[\\*Intro\\* \\`code\\` \\<tag\\> \\&copy;](https://example.com/?q=\\&copy;)",
+            MarkdownLink.format("*Intro* `code` <tag> &copy;", "https://example.com/?q=&copy;"),
+        )
+    }
 }
