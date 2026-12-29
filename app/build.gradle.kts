@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val appVersion = rootProject.file("version.txt").readText().trim()
+val versionParts = appVersion.split(".").map { it.toInt() }
+
 android {
     namespace = "io.github.jizusun.copypagetitleurl"
     compileSdk = 35
@@ -11,8 +14,8 @@ android {
         applicationId = "io.github.jizusun.copypagetitleurl"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionParts[0] * 1_000_000 + versionParts[1] * 1_000 + versionParts[2]
+        versionName = appVersion
     }
 
     buildTypes {

@@ -26,8 +26,13 @@ smaller; the debug APK is intended for development.
 
 Both use a temporary debug signing key, not a production key. APKs from
 different runs may use different keys, so Android may require uninstalling an
-older build before installing a newer one. Tagging a commit with `v*` also
-creates a GitHub Release containing an optimized, debug-signed APK.
+older build before installing a newer one.
+
+Release Please opens a version and changelog PR from conventional commits.
+After that PR is merged and the build passes, it creates a GitHub Release and
+attaches an optimized, debug-signed APK. The default `GITHUB_TOKEN` may not
+automatically trigger CI for a Release Please PR; use the workflow's manual
+dispatch if its checks do not start.
 
 ## Development
 

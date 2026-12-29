@@ -4,14 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.event.pull_request.number || github.ref }}
+  group: android-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -44,9 +43,24 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
+  release-please:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v5
+        id: release
+
+  publish-apk:
+    if: needs.release-please.outputs.release_created == 'true'
+    needs: [build, release-please]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -58,9 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
           mv app-release.apk copy-page-title-url-debug-signed.apk
-          gh release create "$TAG" copy-page-title-url-debug-signed.apk \
-            --title "$TAG" --generate-notes \
-            --notes "This APK is optimized but signed with a temporary debug key, not a production signing key."
+          gh release upload "$TAG" copy-page-title-url-debug-signed.apk --clobber
