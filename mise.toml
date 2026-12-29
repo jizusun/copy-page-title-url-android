@@ -1,0 +1,7 @@
+[tools]
+java = "temurin-17.0.21.1+2"
+gradle = "8.11.1"
+
+[tools.android-sdk]
+version = "13.0"
+packages = ["platforms;android-35", "build-tools;35.0.0"]

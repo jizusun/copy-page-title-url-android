@@ -1,0 +1,22 @@
+package io.github.jizusun.copypagetitleurl
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SharedPageTest {
+    @Test
+    fun `extracts a single shared url and its title`() {
+        assertEquals(
+            SharedPage(listOf("https://example.com/article"), "Example article"),
+            SharedPage.parse("Example article\nhttps://example.com/article", null),
+        )
+    }
+
+    @Test
+    fun `does not associate a title when multiple urls are shared`() {
+        assertEquals(
+            SharedPage(listOf("https://a.example", "https://b.example"), null),
+            SharedPage.parse("Two pages https://a.example https://b.example", "Two pages"),
+        )
+    }
+}

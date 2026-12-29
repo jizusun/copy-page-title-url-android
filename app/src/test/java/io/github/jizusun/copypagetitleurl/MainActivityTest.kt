@@ -1,0 +1,81 @@
+package io.github.jizusun.copypagetitleurl
+
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Looper
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import androidx.test.core.app.ApplicationProvider
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class MainActivityTest {
+    @Test
+    fun `sharing a titled url previews and copies the markdown link`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://example.com/")
+            putExtra(Intent.EXTRA_SUBJECT, "Example")
+        }
+        val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+        activity.onWindowFocusChanged(true)
+        assertEquals("[Example](https://example.com/)", activity.findViewById<TextView>(R.id.preview).text.toString())
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals("[Example](https://example.com/)", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+    }
+
+    @Test
+    fun `user can edit the title and copy again`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://example.com/")
+            putExtra(Intent.EXTRA_SUBJECT, "Example")
+        }
+        val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+        activity.onWindowFocusChanged(true)
+        activity.findViewById<EditText>(R.id.title).setText("Edited")
+        activity.findViewById<Button>(R.id.copy).performClick()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals("[Edited](https://example.com/)", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+    }
+
+    @Test
+    fun `sharing a url without a title fetches and copies its page title`() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("<title>Fetched title</title>"))
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val url = server.url("/").toString()
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, url)
+            }
+            val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+            activity.onWindowFocusChanged(true)
+            val expected = "[Fetched title]($url)"
+            repeat(100) {
+                shadowOf(Looper.getMainLooper()).idle()
+                if (activity.findViewById<TextView>(R.id.preview).text.toString() == expected) return@repeat
+                Thread.sleep(25)
+            }
+            assertEquals(expected, activity.findViewById<TextView>(R.id.preview).text.toString())
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            assertEquals(expected, clipboard.primaryClip?.getItemAt(0)?.text.toString())
+        }
+    }
+}
