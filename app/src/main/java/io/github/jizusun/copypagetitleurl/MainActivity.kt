@@ -40,7 +40,7 @@ class MainActivity : Activity() {
         titleField.addTextChangedListener(watcher)
         urlField.addTextChangedListener(watcher)
         findViewById<Button>(R.id.copy).setOnClickListener {
-            copy(preview.text.toString())
+            if (copy(preview.text.toString())) finish()
             pendingCopy = null
         }
         if (intent.action == Intent.ACTION_SEND) {
@@ -100,21 +100,23 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun copy(text: String) {
+    private fun copy(text: String): Boolean {
         val url = urlField.text.toString().trim()
         val parsed = Uri.parse(url)
         if (titleField.text.isBlank() || parsed.scheme !in listOf("http", "https") ||
             parsed.host.isNullOrBlank() || url.any { it.isWhitespace() }
         ) {
             status.setText(R.string.invalid_input)
-            return
+            return false
         }
-        try {
+        return try {
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                 .setPrimaryClip(ClipData.newPlainText("Markdown link", text))
             status.setText(R.string.copied)
+            true
         } catch (_: RuntimeException) {
             status.setText(R.string.copy_failed)
+            false
         }
     }
 }

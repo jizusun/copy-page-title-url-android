@@ -11,7 +11,8 @@ A small, open-source Android app that copies a web page as a Markdown link:
 1. In your browser, share a page and choose **Copy Page Title URL**.
 2. The app displays and copies the Markdown link. If the share does not include
    a title, it fetches the page title.
-3. Edit the title or URL if needed, then tap **Copy Markdown link**.
+3. Edit the title or URL if needed, then tap **Copy Markdown link** to copy and
+   return to the previous app.
 
 The app requires Android 8.0 (API 26) or newer. It does not require an account
 or a browser extension. Fetching a title contacts the page's website; pages that

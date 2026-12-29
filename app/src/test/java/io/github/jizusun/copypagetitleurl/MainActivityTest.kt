@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -136,5 +137,20 @@ class MainActivityTest {
         activity.findViewById<Button>(R.id.copy).performClick()
         assertEquals("existing", clipboard.primaryClip?.getItemAt(0)?.text.toString())
         assertEquals("Enter a title and a valid web URL.", activity.findViewById<TextView>(R.id.status).text.toString())
+    }
+
+    @Test
+    fun `successful manual copy returns to the previous app`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://example.com/")
+            putExtra(Intent.EXTRA_SUBJECT, "Example")
+        }
+        val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+        activity.onWindowFocusChanged(true)
+        activity.findViewById<Button>(R.id.copy).performClick()
+        assertTrue(activity.isFinishing)
     }
 }
