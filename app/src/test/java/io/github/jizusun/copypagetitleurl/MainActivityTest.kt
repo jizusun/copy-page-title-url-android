@@ -21,10 +21,28 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlertDialog
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 37])
 class MainActivityTest {
+    @Test
+    fun `editing during lookup clears the fetching status and preserves the edit`() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("<title>Fetched</title>").setBodyDelay(1, TimeUnit.SECONDS))
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, server.url("/").toString())
+            }
+            val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+            assertEquals("Fetching page title…", activity.findViewById<TextView>(R.id.status).text.toString())
+            activity.findViewById<EditText>(R.id.title).setText("Manual")
+            assertEquals("", activity.findViewById<TextView>(R.id.status).text.toString())
+        }
+    }
+
     @Test
     fun `recreation preserves edits without repeating an automatic copy`() {
         val context = ApplicationProvider.getApplicationContext<Context>()

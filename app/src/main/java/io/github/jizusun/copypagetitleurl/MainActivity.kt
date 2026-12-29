@@ -36,6 +36,8 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 preview.text = MarkdownLink.format(titleField.text.toString(), urlField.text.toString())
                 if (pendingCopy != null) pendingCopy = preview.text.toString()
+                fetchingUrl = null
+                status.text = ""
             }
             override fun afterTextChanged(s: Editable?) = Unit
         }
