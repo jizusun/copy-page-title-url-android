@@ -78,4 +78,31 @@ class MainActivityTest {
             assertEquals(expected, clipboard.primaryClip?.getItemAt(0)?.text.toString())
         }
     }
+
+    @Test
+    fun `failed title lookup preserves url and lets user copy a manual title`() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(500))
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val url = server.url("/").toString()
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, url)
+            }
+            val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+            activity.onWindowFocusChanged(true)
+            repeat(100) {
+                shadowOf(Looper.getMainLooper()).idle()
+                if (activity.findViewById<TextView>(R.id.status).text.toString().contains("enter a title")) return@repeat
+                Thread.sleep(25)
+            }
+            assertEquals("Could not fetch the title. Please enter a title.", activity.findViewById<TextView>(R.id.status).text.toString())
+            assertEquals(url, activity.findViewById<EditText>(R.id.url).text.toString())
+            activity.findViewById<EditText>(R.id.title).setText("Manual")
+            activity.findViewById<Button>(R.id.copy).performClick()
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            assertEquals("[Manual]($url)", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+        }
+    }
 }

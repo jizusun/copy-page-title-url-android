@@ -18,6 +18,7 @@ class MainActivity : Activity() {
     private lateinit var titleField: EditText
     private lateinit var urlField: EditText
     private lateinit var preview: TextView
+    private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -25,6 +26,7 @@ class MainActivity : Activity() {
         titleField = findViewById(R.id.title)
         urlField = findViewById(R.id.url)
         preview = findViewById(R.id.preview)
+        status = findViewById(R.id.status)
         val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -51,15 +53,18 @@ class MainActivity : Activity() {
                     pendingCopy = preview.text.toString()
                 } else {
                     val url = shared.urls.single()
+                    status.setText(R.string.fetching)
                     Thread {
                         val fetched = runCatching { PageTitle.fetch(url) }.getOrNull()
                         runOnUiThread {
-                            if (!isDestroyed && fetched != null && urlField.text.toString() == url &&
-                                titleField.text.isEmpty()
-                            ) {
-                                titleField.setText(fetched)
-                                pendingCopy = preview.text.toString()
-                                copyIfFocused()
+                            if (!isDestroyed && urlField.text.toString() == url && titleField.text.isEmpty()) {
+                                if (fetched == null) {
+                                    status.setText(R.string.fetch_failed)
+                                } else {
+                                    titleField.setText(fetched)
+                                    pendingCopy = preview.text.toString()
+                                    copyIfFocused()
+                                }
                             }
                         }
                     }.start()
@@ -84,7 +89,12 @@ class MainActivity : Activity() {
     }
 
     private fun copy(text: String) {
-        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-            .setPrimaryClip(ClipData.newPlainText("Markdown link", text))
+        try {
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+                .setPrimaryClip(ClipData.newPlainText("Markdown link", text))
+            status.setText(R.string.copied)
+        } catch (_: RuntimeException) {
+            status.setText(R.string.copy_failed)
+        }
     }
 }
