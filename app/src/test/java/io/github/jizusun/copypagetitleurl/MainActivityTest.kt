@@ -4,9 +4,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.graphics.Insets
 import android.os.Looper
 import android.text.SpannableString
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -28,6 +31,22 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 37])
 class MainActivityTest {
+    @Test
+    @Config(sdk = [37])
+    fun `content avoids system bars cutouts and the keyboard`() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val content = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        val insets = WindowInsets.Builder()
+            .setInsets(WindowInsets.Type.systemBars(), Insets.of(0, 20, 0, 24))
+            .setInsets(WindowInsets.Type.displayCutout(), Insets.of(80, 0, 0, 0))
+            .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 100))
+            .build()
+        content.dispatchApplyWindowInsets(insets)
+        assertTrue(content.paddingLeft >= 80)
+        assertTrue(content.paddingTop >= 20)
+        assertTrue(content.paddingBottom >= 100)
+    }
+
     @Test
     fun `copy remains reachable with a long preview in a short window`() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
