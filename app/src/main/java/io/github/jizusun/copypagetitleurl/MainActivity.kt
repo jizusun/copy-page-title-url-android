@@ -47,14 +47,7 @@ class MainActivity : Activity() {
             if (copy(preview.text.toString())) finish()
             pendingCopy = null
         }
-        if (savedInstanceState != null) {
-            titleField.setText(savedInstanceState.getString("title"))
-            urlField.setText(savedInstanceState.getString("url"))
-            status.text = savedInstanceState.getCharSequence("status")
-            pendingCopy = savedInstanceState.getString("pendingCopy")
-            savedInstanceState.getString("fetchingUrl")?.let { fetchTitle(it) }
-            if (savedInstanceState.getBoolean("choosingUrl")) showUrlChooser()
-        } else if (intent.action == Intent.ACTION_SEND) {
+        if (savedInstanceState == null && intent.action == Intent.ACTION_SEND) {
             val shared = SharedPage.parse(
                 intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(),
                 intent.getStringExtra(Intent.EXTRA_SUBJECT),
@@ -65,6 +58,16 @@ class MainActivity : Activity() {
                 else -> showUrlChooser()
             }
         }
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        titleField.setText(savedInstanceState.getString("title"))
+        urlField.setText(savedInstanceState.getString("url"))
+        status.text = savedInstanceState.getCharSequence("status")
+        pendingCopy = savedInstanceState.getString("pendingCopy")
+        savedInstanceState.getString("fetchingUrl")?.let { fetchTitle(it) }
+        if (savedInstanceState.getBoolean("choosingUrl")) showUrlChooser()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

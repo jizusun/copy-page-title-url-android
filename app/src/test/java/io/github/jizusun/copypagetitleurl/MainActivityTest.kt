@@ -27,6 +27,34 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [28, 37])
 class MainActivityTest {
     @Test
+    fun `recreation resumes an unfinished title lookup`() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("<title>Old</title>").setBodyDelay(1, TimeUnit.SECONDS))
+            server.enqueue(MockResponse().setBody("<title>Fetched</title>"))
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val url = server.url("/").toString()
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, url)
+            }
+            val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+            assertTrue(server.takeRequest(2, TimeUnit.SECONDS) != null)
+            controller.recreate()
+            controller.get().onWindowFocusChanged(true)
+            val expected = "[Fetched]($url)"
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+            while (controller.get().findViewById<TextView>(R.id.preview).text.toString() != expected &&
+                System.nanoTime() < deadline
+            ) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(20)
+            }
+            assertEquals(expected, controller.get().findViewById<TextView>(R.id.preview).text.toString())
+        }
+    }
+
+    @Test
     fun `editing during lookup clears the fetching status and preserves the edit`() {
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody("<title>Fetched</title>").setBodyDelay(1, TimeUnit.SECONDS))
