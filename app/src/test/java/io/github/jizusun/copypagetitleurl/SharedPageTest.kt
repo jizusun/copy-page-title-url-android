@@ -27,4 +27,12 @@ class SharedPageTest {
             SharedPage.parse("https://example.com/", "https://example.com/"),
         )
     }
+
+    @Test
+    fun `does not mistake surrounding commentary for a page title`() {
+        assertEquals(
+            SharedPage(listOf("https://example.com/"), null),
+            SharedPage.parse("Check this out: https://example.com/", null),
+        )
+    }
 }
