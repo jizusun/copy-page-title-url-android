@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -137,6 +138,7 @@ class MainActivityTest {
         activity.findViewById<Button>(R.id.copy).performClick()
         assertEquals("existing", clipboard.primaryClip?.getItemAt(0)?.text.toString())
         assertEquals("Enter a title and a valid web URL.", activity.findViewById<TextView>(R.id.status).text.toString())
+        assertFalse(activity.isFinishing)
     }
 
     @Test
