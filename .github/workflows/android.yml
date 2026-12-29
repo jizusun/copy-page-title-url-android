@@ -28,6 +28,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: false
+      - name: Cache Robolectric Android images
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts', 'app/src/test/**/*.kt') }}
+          restore-keys: robolectric-${{ runner.os }}-
       - name: Test, lint, and build APKs
         run: mise exec -- ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
       - name: Upload debug APK
