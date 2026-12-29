@@ -125,4 +125,16 @@ class MainActivityTest {
             assertEquals(second, activity.findViewById<EditText>(R.id.url).text.toString())
         }
     }
+
+    @Test
+    fun `copy rejects an empty title without overwriting the clipboard`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("existing", "existing"))
+        activity.findViewById<EditText>(R.id.url).setText("https://example.com/")
+        activity.findViewById<Button>(R.id.copy).performClick()
+        assertEquals("existing", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+        assertEquals("Enter a title and a valid web URL.", activity.findViewById<TextView>(R.id.status).text.toString())
+    }
 }

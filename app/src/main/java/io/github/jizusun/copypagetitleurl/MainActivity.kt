@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -100,6 +101,14 @@ class MainActivity : Activity() {
     }
 
     private fun copy(text: String) {
+        val url = urlField.text.toString().trim()
+        val parsed = Uri.parse(url)
+        if (titleField.text.isBlank() || parsed.scheme !in listOf("http", "https") ||
+            parsed.host.isNullOrBlank() || url.any { it.isWhitespace() }
+        ) {
+            status.setText(R.string.invalid_input)
+            return
+        }
         try {
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                 .setPrimaryClip(ClipData.newPlainText("Markdown link", text))
