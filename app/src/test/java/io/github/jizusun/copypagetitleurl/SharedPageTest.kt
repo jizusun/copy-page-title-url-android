@@ -35,4 +35,12 @@ class SharedPageTest {
             SharedPage.parse("Check this out: https://example.com/", null),
         )
     }
+
+    @Test
+    fun `excludes surrounding punctuation while preserving balanced url parentheses`() {
+        assertEquals(
+            listOf("https://example.com/a(b)", "https://example.org/page"),
+            SharedPage.parse("Read (https://example.com/a(b)), then https://example.org/page.", null).urls,
+        )
+    }
 }
