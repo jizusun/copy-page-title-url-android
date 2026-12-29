@@ -43,4 +43,12 @@ class SharedPageTest {
             SharedPage.parse("Read (https://example.com/a(b)), then https://example.org/page.", null).urls,
         )
     }
+
+    @Test
+    fun `preserves punctuation in a standalone shared url`() {
+        assertEquals(
+            listOf("https://example.com/path!"),
+            SharedPage.parse("https://example.com/path!", null).urls,
+        )
+    }
 }
