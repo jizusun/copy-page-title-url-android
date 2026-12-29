@@ -1,0 +1,7 @@
+[tools]
+java = "temurin-27.0.1.1+4"
+gradle = "9.9.4"
+
+[tools.android-sdk]
+version = "24.0"
+packages = ["platform-tools", "platforms;android-37.2", "build-tools;37.0.0"]

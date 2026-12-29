@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Copy Page Title URL</string>
+    <string name="title_hint">Page title</string>
+    <string name="url_hint">Page URL</string>
+    <string name="copy">Copy Markdown link</string>
+    <string name="fetching">Fetching page title…</string>
+    <string name="fetch_failed">Could not fetch the title. Please enter a title.</string>
+    <string name="copied">Copied to clipboard.</string>
+    <string name="copy_failed">Could not copy. Select the preview to copy it manually.</string>
+    <string name="no_url">No web URL found. Enter a title and URL below.</string>
+    <string name="choose_url">Choose a page</string>
+    <string name="invalid_input">Enter a title and a valid web URL.</string>
+</resources>
