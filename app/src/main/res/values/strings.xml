@@ -7,4 +7,6 @@
     <string name="fetch_failed">Could not fetch the title. Please enter a title.</string>
     <string name="copied">Copied to clipboard.</string>
     <string name="copy_failed">Could not copy. Select the preview to copy it manually.</string>
+    <string name="no_url">No web URL found. Enter a title and URL below.</string>
+    <string name="choose_url">Choose a page</string>
 </resources>

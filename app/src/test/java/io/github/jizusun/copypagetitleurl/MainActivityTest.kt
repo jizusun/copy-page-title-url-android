@@ -17,6 +17,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlertDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
@@ -103,6 +104,25 @@ class MainActivityTest {
             activity.findViewById<Button>(R.id.copy).performClick()
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             assertEquals("[Manual]($url)", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+        }
+    }
+
+    @Test
+    fun `user chooses which url to use when multiple are shared`() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("<title>Selected</title>"))
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val first = server.url("/first").toString()
+            val second = server.url("/second").toString()
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_SEND
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, "$first\n$second")
+            }
+            val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            dialog.listView.performItemClick(dialog.listView.getChildAt(1), 1, 1)
+            assertEquals(second, activity.findViewById<EditText>(R.id.url).text.toString())
         }
     }
 }

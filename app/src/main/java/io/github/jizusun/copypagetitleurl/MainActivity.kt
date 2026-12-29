@@ -1,6 +1,7 @@
 package io.github.jizusun.copypagetitleurl
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -46,30 +47,40 @@ class MainActivity : Activity() {
                 intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty(),
                 intent.getStringExtra(Intent.EXTRA_SUBJECT),
             )
-            if (shared.urls.size == 1) {
-                urlField.setText(shared.urls.single())
-                if (shared.title != null) {
-                    titleField.setText(shared.title)
-                    pendingCopy = preview.text.toString()
-                } else {
-                    val url = shared.urls.single()
-                    status.setText(R.string.fetching)
-                    Thread {
-                        val fetched = runCatching { PageTitle.fetch(url) }.getOrNull()
-                        runOnUiThread {
-                            if (!isDestroyed && urlField.text.toString() == url && titleField.text.isEmpty()) {
-                                if (fetched == null) {
-                                    status.setText(R.string.fetch_failed)
-                                } else {
-                                    titleField.setText(fetched)
-                                    pendingCopy = preview.text.toString()
-                                    copyIfFocused()
-                                }
-                            }
-                        }
-                    }.start()
-                }
+            when (shared.urls.size) {
+                0 -> status.setText(R.string.no_url)
+                1 -> selectPage(shared.urls.single(), shared.title)
+                else -> AlertDialog.Builder(this)
+                    .setTitle(R.string.choose_url)
+                    .setItems(shared.urls.toTypedArray()) { _, index -> selectPage(shared.urls[index], null) }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
             }
+        }
+    }
+
+    private fun selectPage(url: String, title: String?) {
+        urlField.setText(url)
+        if (title != null) {
+            titleField.setText(title)
+            pendingCopy = preview.text.toString()
+            copyIfFocused()
+        } else {
+            status.setText(R.string.fetching)
+            Thread {
+                val fetched = runCatching { PageTitle.fetch(url) }.getOrNull()
+                runOnUiThread {
+                    if (!isDestroyed && urlField.text.toString() == url && titleField.text.isEmpty()) {
+                        if (fetched == null) {
+                            status.setText(R.string.fetch_failed)
+                        } else {
+                            titleField.setText(fetched)
+                            pendingCopy = preview.text.toString()
+                            copyIfFocused()
+                        }
+                    }
+                }
+            }.start()
         }
     }
 
