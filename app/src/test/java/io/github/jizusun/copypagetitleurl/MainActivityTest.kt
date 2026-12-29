@@ -26,6 +26,26 @@ import org.robolectric.shadows.ShadowAlertDialog
 @Config(sdk = [28, 37])
 class MainActivityTest {
     @Test
+    fun `recreation preserves edits without repeating an automatic copy`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://example.com/")
+            putExtra(Intent.EXTRA_SUBJECT, "Example")
+        }
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        controller.get().onWindowFocusChanged(true)
+        controller.get().findViewById<EditText>(R.id.title).setText("Edited")
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("other", "other"))
+        controller.recreate()
+        controller.get().onWindowFocusChanged(true)
+        assertEquals("Edited", controller.get().findViewById<EditText>(R.id.title).text.toString())
+        assertEquals("other", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+    }
+
+    @Test
     fun `sharing styled text copies its url`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = Intent(context, MainActivity::class.java).apply {

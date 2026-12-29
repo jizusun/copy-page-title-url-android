@@ -16,6 +16,8 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
     private var pendingCopy: String? = null
+    private var fetchingUrl: String? = null
+    private var choosingUrl = false
     private var focused = false
     private lateinit var titleField: EditText
     private lateinit var urlField: EditText
@@ -43,7 +45,14 @@ class MainActivity : Activity() {
             if (copy(preview.text.toString())) finish()
             pendingCopy = null
         }
-        if (intent.action == Intent.ACTION_SEND) {
+        if (savedInstanceState != null) {
+            titleField.setText(savedInstanceState.getString("title"))
+            urlField.setText(savedInstanceState.getString("url"))
+            status.text = savedInstanceState.getCharSequence("status")
+            pendingCopy = savedInstanceState.getString("pendingCopy")
+            savedInstanceState.getString("fetchingUrl")?.let { fetchTitle(it) }
+            if (savedInstanceState.getBoolean("choosingUrl")) showUrlChooser()
+        } else if (intent.action == Intent.ACTION_SEND) {
             val shared = SharedPage.parse(
                 intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(),
                 intent.getStringExtra(Intent.EXTRA_SUBJECT),
@@ -51,13 +60,33 @@ class MainActivity : Activity() {
             when (shared.urls.size) {
                 0 -> status.setText(R.string.no_url)
                 1 -> selectPage(shared.urls.single(), shared.title)
-                else -> AlertDialog.Builder(this)
-                    .setTitle(R.string.choose_url)
-                    .setItems(shared.urls.toTypedArray()) { _, index -> selectPage(shared.urls[index], null) }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                else -> showUrlChooser()
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("title", titleField.text.toString())
+        outState.putString("url", urlField.text.toString())
+        outState.putCharSequence("status", status.text)
+        outState.putString("pendingCopy", pendingCopy)
+        outState.putString("fetchingUrl", fetchingUrl)
+        outState.putBoolean("choosingUrl", choosingUrl)
+    }
+
+    private fun showUrlChooser() {
+        val urls = SharedPage.parse(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(), null).urls
+        choosingUrl = true
+        AlertDialog.Builder(this)
+            .setTitle(R.string.choose_url)
+            .setItems(urls.toTypedArray()) { _, index ->
+                choosingUrl = false
+                selectPage(urls[index], null)
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> choosingUrl = false }
+            .setOnCancelListener { choosingUrl = false }
+            .show()
     }
 
     private fun selectPage(url: String, title: String?) {
@@ -67,11 +96,19 @@ class MainActivity : Activity() {
             pendingCopy = preview.text.toString()
             copyIfFocused()
         } else {
-            status.setText(R.string.fetching)
-            Thread {
-                val fetched = runCatching { PageTitle.fetch(url) }.getOrNull()
-                runOnUiThread {
-                    if (!isDestroyed && urlField.text.toString() == url && titleField.text.isEmpty()) {
+            fetchTitle(url)
+        }
+    }
+
+    private fun fetchTitle(url: String) {
+        fetchingUrl = url
+        status.setText(R.string.fetching)
+        Thread {
+            val fetched = runCatching { PageTitle.fetch(url) }.getOrNull()
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing && fetchingUrl == url) {
+                    fetchingUrl = null
+                    if (urlField.text.toString() == url && titleField.text.isEmpty()) {
                         if (fetched == null) {
                             status.setText(R.string.fetch_failed)
                         } else {
@@ -81,8 +118,8 @@ class MainActivity : Activity() {
                         }
                     }
                 }
-            }.start()
-        }
+            }
+        }.start()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
