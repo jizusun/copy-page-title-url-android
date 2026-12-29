@@ -20,25 +20,25 @@ jobs:
     env:
       ANDROID_SDK_ACCEPT_LICENSES: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v3
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
         with:
           min_version: 2026.10.0
           cache: true
           cache_save_post: true
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: false
       - name: Test, lint, and build APKs
         run: mise exec -- ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --no-daemon
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: copy-page-title-url-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Upload optimized debug-signed APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: copy-page-title-url-optimized-debug-signed
           path: app/build/outputs/apk/release/*.apk
@@ -51,7 +51,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: copy-page-title-url-optimized-debug-signed
       - name: Publish debug-signed APK
