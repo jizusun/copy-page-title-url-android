@@ -45,7 +45,7 @@ class MainActivity : Activity() {
         }
         if (intent.action == Intent.ACTION_SEND) {
             val shared = SharedPage.parse(
-                intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty(),
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(),
                 intent.getStringExtra(Intent.EXTRA_SUBJECT),
             )
             when (shared.urls.size) {

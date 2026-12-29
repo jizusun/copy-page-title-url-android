@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import android.text.SpannableString
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -24,6 +25,21 @@ import org.robolectric.shadows.ShadowAlertDialog
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 37])
 class MainActivityTest {
+    @Test
+    fun `sharing styled text copies its url`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, SpannableString("https://example.com/"))
+            putExtra(Intent.EXTRA_SUBJECT, "Example")
+        }
+        val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
+        activity.onWindowFocusChanged(true)
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals("[Example](https://example.com/)", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+    }
+
     @Test
     fun `sharing a titled url previews and copies the markdown link`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
