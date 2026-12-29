@@ -3,8 +3,10 @@ package io.github.jizusun.copypagetitleurl
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Looper
 import android.text.SpannableString
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -26,6 +28,27 @@ import java.util.concurrent.TimeUnit
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 37])
 class MainActivityTest {
+    @Test
+    fun `copy remains reachable with a long preview in a short window`() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        activity.findViewById<EditText>(R.id.title).setText("A very long title ".repeat(80))
+        val root = activity.findViewById<View>(android.R.id.content)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(150, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 600, 150)
+        val button = activity.findViewById<Button>(R.id.copy)
+        button.requestRectangleOnScreen(Rect(0, 0, button.width, button.height), true)
+        val rootLocation = IntArray(2)
+        val buttonLocation = IntArray(2)
+        root.getLocationInWindow(rootLocation)
+        button.getLocationInWindow(buttonLocation)
+        assertTrue(button.height > 0)
+        assertTrue(buttonLocation[1] >= rootLocation[1])
+        assertTrue(buttonLocation[1] + button.height <= rootLocation[1] + root.height)
+    }
+
     @Test
     fun `recreation resumes an unfinished title lookup`() {
         MockWebServer().use { server ->
