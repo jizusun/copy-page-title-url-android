@@ -1,3 +1,52 @@
 # Copy Page Title URL
 
-A small Android app for copying web page titles and URLs as Markdown links.
+A small, open-source Android app that copies a web page as a Markdown link:
+
+```markdown
+[Page title](https://example.com/)
+```
+
+## Use
+
+1. In your browser, share a page and choose **Copy Page Title URL**.
+2. The app displays and copies the Markdown link. If the share does not include
+   a title, it fetches the page title.
+3. Edit the title or URL if needed, then tap **Copy Markdown link**.
+
+The app requires Android 8.0 (API 26) or newer. It does not require an account
+or a browser extension. Fetching a title contacts the page's website; pages that
+require a login or JavaScript may need a manually entered title.
+
+## Download
+
+For a pull request build, open the PR's **Checks** tab, select the **Android**
+workflow run, and download an APK from **Artifacts**. The optimized APK is
+smaller; the debug APK is intended for development.
+
+Both use a temporary debug signing key, not a production key. APKs from
+different runs may use different keys, so Android may require uninstalling an
+older build before installing a newer one. Tagging a commit with `v*` also
+creates a GitHub Release containing an optimized, debug-signed APK.
+
+## Development
+
+Install [mise](https://mise.jdx.dev/), then run:
+
+```sh
+ANDROID_SDK_ACCEPT_LICENSES=1 mise install
+mise exec -- ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
+```
+
+Setting `ANDROID_SDK_ACCEPT_LICENSES=1` accepts the
+[Android SDK license terms](https://developer.android.com/studio/terms).
+The Gradle wrapper is the authoritative Gradle version for builds. The project
+uses native Android Views and Jsoup to keep the runtime small.
+
+Dependabot checks Gradle dependencies and GitHub Actions weekly. GitHub
+Dependabot does not support `mise.toml`; a Renovate configuration is included for
+mise tools. Enable the [Renovate GitHub app](https://github.com/apps/renovate)
+on this repository to activate those updates.
+
+## License
+
+[MIT](LICENSE)
