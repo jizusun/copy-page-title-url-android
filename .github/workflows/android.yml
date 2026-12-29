@@ -68,17 +68,29 @@ jobs:
     if: needs.release-please.outputs.release_created == 'true'
     needs: [build, release-please]
     runs-on: ubuntu-latest
+    env:
+      ANDROID_SDK_ACCEPT_LICENSES: "1"
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@v7
         with:
-          name: copy-page-title-url-optimized-debug-signed
+          ref: ${{ needs.release-please.outputs.tag_name }}
+      - uses: jdx/mise-action@v5
+        with:
+          min_version: 2026.10.0
+          cache: true
+          cache_save_post: true
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Test and build the released revision
+        run: mise exec -- ./gradlew testDebugUnitTest lintDebug assembleRelease --no-daemon
       - name: Publish debug-signed APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
-          mv app-release.apk copy-page-title-url-debug-signed.apk
+          cp app/build/outputs/apk/release/app-release.apk copy-page-title-url-debug-signed.apk
           gh release upload "$TAG" copy-page-title-url-debug-signed.apk --clobber
