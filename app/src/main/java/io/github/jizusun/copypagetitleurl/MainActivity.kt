@@ -9,6 +9,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -18,14 +20,13 @@ import android.widget.EditText
 import android.widget.TextView
 
 class MainActivity : Activity() {
-    private var pendingCopy: String? = null
-    private var fetchingUrl: String? = null
-    private var choosingUrl = false
-    private var focused = false
+    private lateinit var flow: ShareFlow
     private lateinit var titleField: EditText
     private lateinit var urlField: EditText
     private lateinit var preview: TextView
     private lateinit var status: TextView
+    private var rendering = false
+    private var chooser: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,134 +44,116 @@ class MainActivity : Activity() {
         urlField = findViewById(R.id.url)
         preview = findViewById(R.id.preview)
         status = findViewById(R.id.status)
-        val watcher = object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                preview.text = MarkdownLink.format(titleField.text.toString(), urlField.text.toString())
-                if (pendingCopy != null) pendingCopy = preview.text.toString()
-                fetchingUrl = null
-                status.text = ""
-            }
-            override fun afterTextChanged(s: Editable?) = Unit
-        }
-        titleField.addTextChangedListener(watcher)
-        urlField.addTextChangedListener(watcher)
+        val mainHandler = Handler(Looper.getMainLooper())
+        flow = ShareFlow(
+            copy = ::copyToClipboard,
+            validate = ::validLink,
+            lookup = { url, complete ->
+                Thread {
+                    val title = runCatching { PageTitle.fetch(url) }.getOrNull()
+                    mainHandler.post { complete(title) }
+                }.start()
+            },
+        )
+        titleField.addTextChangedListener(watchText { flow.editTitle(it) })
+        urlField.addTextChangedListener(watchText { flow.editUrl(it) })
         findViewById<Button>(R.id.copy).setOnClickListener {
-            if (copy(preview.text.toString())) finish()
-            pendingCopy = null
+            if (flow.copyNow()) finish()
         }
+        flow.observe(::render)
         if (savedInstanceState == null && intent.action == Intent.ACTION_SEND) {
-            val shared = SharedPage.parse(
+            flow.receive(
                 intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(),
                 intent.getStringExtra(Intent.EXTRA_SUBJECT),
             )
-            when (shared.urls.size) {
-                0 -> status.setText(R.string.no_url)
-                1 -> selectPage(shared.urls.single(), shared.title)
-                else -> showUrlChooser()
-            }
         }
     }
 
-    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
-        super.onRestoreInstanceState(savedInstanceState)
-        titleField.setText(savedInstanceState.getString("title"))
-        urlField.setText(savedInstanceState.getString("url"))
-        status.text = savedInstanceState.getCharSequence("status")
-        pendingCopy = savedInstanceState.getString("pendingCopy")
-        savedInstanceState.getString("fetchingUrl")?.let { fetchTitle(it) }
-        if (savedInstanceState.getBoolean("choosingUrl")) showUrlChooser()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString("title", titleField.text.toString())
-        outState.putString("url", urlField.text.toString())
-        outState.putCharSequence("status", status.text)
-        outState.putString("pendingCopy", pendingCopy)
-        outState.putString("fetchingUrl", fetchingUrl)
-        outState.putBoolean("choosingUrl", choosingUrl)
-    }
-
-    private fun showUrlChooser() {
-        val urls = SharedPage.parse(intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty(), null).urls
-        choosingUrl = true
-        AlertDialog.Builder(this)
-            .setTitle(R.string.choose_url)
-            .setItems(urls.toTypedArray()) { _, index ->
-                choosingUrl = false
-                selectPage(urls[index], null)
-            }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> choosingUrl = false }
-            .setOnCancelListener { choosingUrl = false }
-            .show()
-    }
-
-    private fun selectPage(url: String, title: String?) {
-        urlField.setText(url)
-        if (title != null) {
-            titleField.setText(title)
-            pendingCopy = preview.text.toString()
-            copyIfFocused()
-        } else {
-            fetchTitle(url)
+    private fun watchText(onChange: (String) -> Unit) = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            if (!rendering) onChange(s.toString())
         }
+        override fun afterTextChanged(s: Editable?) = Unit
     }
 
-    private fun fetchTitle(url: String) {
-        fetchingUrl = url
-        status.setText(R.string.fetching)
-        Thread {
-            val fetched = runCatching { PageTitle.fetch(url) }.getOrNull()
-            runOnUiThread {
-                if (!isDestroyed && !isFinishing && fetchingUrl == url) {
-                    fetchingUrl = null
-                    if (urlField.text.toString() == url && titleField.text.isEmpty()) {
-                        if (fetched == null) {
-                            status.setText(R.string.fetch_failed)
-                        } else {
-                            titleField.setText(fetched)
-                            pendingCopy = preview.text.toString()
-                            copyIfFocused()
-                        }
-                    }
-                }
-            }
-        }.start()
+    private fun render(state: ShareFlow.State) {
+        rendering = true
+        if (titleField.text.toString() != state.title) titleField.setText(state.title)
+        if (urlField.text.toString() != state.url) urlField.setText(state.url)
+        rendering = false
+        preview.text = state.preview
+        val message = when (state.status) {
+            ShareFlow.Status.COPIED -> R.string.copied
+            ShareFlow.Status.FETCHING -> R.string.fetching
+            ShareFlow.Status.FETCH_FAILED -> R.string.fetch_failed
+            ShareFlow.Status.COPY_FAILED -> R.string.copy_failed
+            ShareFlow.Status.INVALID_INPUT -> R.string.invalid_input
+            ShareFlow.Status.NO_URL -> R.string.no_url
+            null -> null
+        }
+        if (message == null) status.text = "" else status.setText(message)
+        if (state.choices.isNotEmpty() && chooser == null) {
+            chooser = AlertDialog.Builder(this)
+                .setTitle(R.string.choose_url)
+                .setItems(state.choices.toTypedArray()) { _, index -> flow.selectUrl(state.choices[index]) }
+                .setNegativeButton(android.R.string.cancel) { _, _ -> flow.cancelSelection() }
+                .setOnCancelListener { flow.cancelSelection() }
+                .create()
+            chooser?.setOnDismissListener { chooser = null }
+            chooser?.show()
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        focused = hasFocus
-        copyIfFocused()
+        if (::flow.isInitialized) flow.focusChanged(hasFocus)
     }
 
-    private fun copyIfFocused() {
-        if (focused) {
-            pendingCopy?.let {
-                copy(it)
-                pendingCopy = null
-            }
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val snapshot = flow.snapshot()
+        outState.putString("share.title", snapshot.state.title)
+        outState.putString("share.url", snapshot.state.url)
+        outState.putString("share.status", snapshot.state.status?.name)
+        outState.putStringArrayList("share.choices", ArrayList(snapshot.state.choices))
+        outState.putBoolean("share.pendingCopy", snapshot.pendingCopy)
     }
 
-    private fun copy(text: String): Boolean {
-        val url = urlField.text.toString().trim()
-        val parsed = Uri.parse(url)
-        if (titleField.text.isBlank() || parsed.scheme !in listOf("http", "https") ||
-            parsed.host.isNullOrBlank() || url.any { it.isWhitespace() }
-        ) {
-            status.setText(R.string.invalid_input)
-            return false
-        }
-        return try {
-            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                .setPrimaryClip(ClipData.newPlainText("Markdown link", text))
-            status.setText(R.string.copied)
-            true
-        } catch (_: RuntimeException) {
-            status.setText(R.string.copy_failed)
-            false
-        }
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        val status = savedInstanceState.getString("share.status")?.let { ShareFlow.Status.valueOf(it) }
+        flow.restore(
+            ShareFlow.Snapshot(
+                state = ShareFlow.State(
+                    title = savedInstanceState.getString("share.title").orEmpty(),
+                    url = savedInstanceState.getString("share.url").orEmpty(),
+                    status = status,
+                    choices = savedInstanceState.getStringArrayList("share.choices").orEmpty(),
+                ),
+                pendingCopy = savedInstanceState.getBoolean("share.pendingCopy"),
+            ),
+        )
     }
+
+    override fun onDestroy() {
+        flow.close()
+        chooser?.dismiss()
+        super.onDestroy()
+    }
+
+    private fun copyToClipboard(text: String): Boolean = try {
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+            .setPrimaryClip(ClipData.newPlainText("Markdown link", text))
+        true
+    } catch (_: RuntimeException) {
+        false
+    }
+}
+
+private fun validLink(title: String, rawUrl: String): Boolean {
+    val url = rawUrl.trim()
+    val parsed = Uri.parse(url)
+    return title.isNotBlank() && parsed.scheme in listOf("http", "https") &&
+        !parsed.host.isNullOrBlank() && url.none { it.isWhitespace() }
 }

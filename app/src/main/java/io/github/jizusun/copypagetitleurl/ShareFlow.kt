@@ -13,7 +13,8 @@ class ShareFlow(
         val status: Status? = null,
         val choices: List<String> = emptyList(),
     ) {
-        val preview: String get() = MarkdownLink.format(title, url)
+        val preview: String get() =
+            if (title.isEmpty() && url.isEmpty()) "" else MarkdownLink.format(title, url)
     }
     data class Snapshot(val state: State, val pendingCopy: Boolean)
 
@@ -73,8 +74,13 @@ class ShareFlow(
         if (url in state.choices) selectPage(url, null)
     }
 
+    fun cancelSelection() {
+        state = state.copy(choices = emptyList())
+    }
+
     fun receive(text: String, subject: String?) {
         lookupGeneration++
+        pendingCopy = false
         val shared = SharedPage.parse(text, subject)
         when (shared.urls.size) {
             0 -> state = State(status = Status.NO_URL)
@@ -85,6 +91,7 @@ class ShareFlow(
 
     private fun selectPage(url: String, title: String?) {
         val generation = ++lookupGeneration
+        pendingCopy = false
         if (title != null) {
             state = State(title = title, url = url)
             pendingCopy = true
