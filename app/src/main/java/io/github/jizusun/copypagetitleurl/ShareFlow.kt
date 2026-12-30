@@ -6,7 +6,12 @@ class ShareFlow(
 ) {
     enum class Status { COPIED, FETCHING }
 
-    data class State(val title: String = "", val url: String = "", val status: Status? = null) {
+    data class State(
+        val title: String = "",
+        val url: String = "",
+        val status: Status? = null,
+        val choices: List<String> = emptyList(),
+    ) {
         val preview: String get() = MarkdownLink.format(title, url)
     }
 
@@ -21,24 +26,32 @@ class ShareFlow(
         state = state.copy(title = title, status = null)
     }
 
+    fun selectUrl(url: String) {
+        if (url in state.choices) selectPage(url, null)
+    }
+
     fun receive(text: String, subject: String?) {
-        val generation = ++lookupGeneration
+        lookupGeneration++
         val shared = SharedPage.parse(text, subject)
-        if (shared.urls.size == 1) {
-            val url = shared.urls.single()
-            val title = shared.title
-            if (title != null) {
-                state = State(title = title, url = url)
-                pendingCopy = true
-                copyIfFocused()
-            } else {
-                state = State(url = url, status = Status.FETCHING)
-                lookup(url) { fetched ->
-                    if (generation == lookupGeneration && fetched != null) {
-                        state = state.copy(title = fetched, status = null)
-                        pendingCopy = true
-                        copyIfFocused()
-                    }
+        when (shared.urls.size) {
+            1 -> selectPage(shared.urls.single(), shared.title)
+            in 2..Int.MAX_VALUE -> state = State(choices = shared.urls)
+        }
+    }
+
+    private fun selectPage(url: String, title: String?) {
+        val generation = ++lookupGeneration
+        if (title != null) {
+            state = State(title = title, url = url)
+            pendingCopy = true
+            copyIfFocused()
+        } else {
+            state = State(url = url, status = Status.FETCHING)
+            lookup(url) { fetched ->
+                if (generation == lookupGeneration && fetched != null) {
+                    state = state.copy(title = fetched, status = null)
+                    pendingCopy = true
+                    copyIfFocused()
                 }
             }
         }

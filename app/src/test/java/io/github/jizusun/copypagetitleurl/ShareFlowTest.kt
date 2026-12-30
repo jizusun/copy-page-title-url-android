@@ -52,4 +52,20 @@ class ShareFlowTest {
         assertEquals(null, flow.state.status)
         assertEquals(emptyList<String>(), copied)
     }
+
+    @Test
+    fun `multiple shared urls require a selection before fetching`() {
+        val requests = mutableListOf<String>()
+        val flow = ShareFlow(
+            copy = { true },
+            lookup = { url, _ -> requests.add(url) },
+        )
+        flow.receive("https://a.example\nhttps://b.example", null)
+        assertEquals(listOf("https://a.example", "https://b.example"), flow.state.choices)
+        assertEquals(emptyList<String>(), requests)
+        flow.selectUrl("https://b.example")
+        assertEquals(emptyList<String>(), flow.state.choices)
+        assertEquals(listOf("https://b.example"), requests)
+        assertEquals(ShareFlow.Status.FETCHING, flow.state.status)
+    }
 }
