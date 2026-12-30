@@ -7,7 +7,7 @@ class ShareFlowTest {
     @Test
     fun `a titled share is copied only after the screen gains focus`() {
         val copied = mutableListOf<String>()
-        val flow = ShareFlow { text -> copied.add(text); true }
+        val flow = ShareFlow(copy = { text -> copied.add(text); true })
 
         flow.receive("https://example.com/", "Example")
         assertEquals("[Example](https://example.com/)", flow.state.preview)
@@ -16,5 +16,23 @@ class ShareFlowTest {
         flow.focusChanged(true)
         assertEquals(listOf("[Example](https://example.com/)"), copied)
         assertEquals(ShareFlow.Status.COPIED, flow.state.status)
+    }
+
+    @Test
+    fun `a missing title is fetched before the link is copied`() {
+        val copied = mutableListOf<String>()
+        var complete: ((String?) -> Unit)? = null
+        val flow = ShareFlow(
+            copy = { text -> copied.add(text); true },
+            lookup = { _, callback -> complete = callback },
+        )
+        flow.focusChanged(true)
+        flow.receive("https://example.com/", null)
+        assertEquals(ShareFlow.Status.FETCHING, flow.state.status)
+        assertEquals(emptyList<String>(), copied)
+
+        complete!!("Fetched")
+        assertEquals("[Fetched](https://example.com/)", flow.state.preview)
+        assertEquals(listOf("[Fetched](https://example.com/)"), copied)
     }
 }
