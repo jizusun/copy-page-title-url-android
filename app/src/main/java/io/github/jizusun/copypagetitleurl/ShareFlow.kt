@@ -17,11 +17,20 @@ class ShareFlow(
     }
     data class Snapshot(val state: State, val pendingCopy: Boolean)
 
+    private var observer: ((State) -> Unit)? = null
     var state = State()
-        private set
+        private set(value) {
+            field = value
+            observer?.invoke(value)
+        }
     private var focused = false
     private var pendingCopy = false
     private var lookupGeneration = 0
+
+    fun observe(observer: (State) -> Unit) {
+        this.observer = observer
+        observer(state)
+    }
 
     fun snapshot() = Snapshot(state, pendingCopy)
 

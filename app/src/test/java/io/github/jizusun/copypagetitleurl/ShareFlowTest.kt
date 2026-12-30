@@ -130,4 +130,15 @@ class ShareFlowTest {
         assertEquals(ShareFlow.Status.INVALID_INPUT, flow.state.status)
         assertEquals(emptyList<String>(), copied)
     }
+
+    @Test
+    fun `observers receive completed lookup state`() {
+        var complete: ((String?) -> Unit)? = null
+        val states = mutableListOf<ShareFlow.State>()
+        val flow = ShareFlow(copy = { true }, lookup = { _, callback -> complete = callback })
+        flow.observe { states.add(it) }
+        flow.receive("https://example.com/", null)
+        complete!!("Fetched")
+        assertEquals("[Fetched](https://example.com/)", states.last().preview)
+    }
 }
