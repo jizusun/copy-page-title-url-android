@@ -3,8 +3,9 @@ package io.github.jizusun.copypagetitleurl
 class ShareFlow(
     private val copy: (String) -> Boolean,
     private val lookup: (String, (String?) -> Unit) -> Unit = { _, complete -> complete(null) },
+    private val validate: (String, String) -> Boolean = { _, _ -> true },
 ) {
-    enum class Status { COPIED, FETCHING, FETCH_FAILED, COPY_FAILED }
+    enum class Status { COPIED, FETCHING, FETCH_FAILED, COPY_FAILED, INVALID_INPUT }
 
     data class State(
         val title: String = "",
@@ -43,6 +44,10 @@ class ShareFlow(
 
     fun copyNow(): Boolean {
         pendingCopy = false
+        if (!validate(state.title, state.url)) {
+            state = state.copy(status = Status.INVALID_INPUT)
+            return false
+        }
         val success = copy(state.preview)
         state = state.copy(status = if (success) Status.COPIED else Status.COPY_FAILED)
         return success

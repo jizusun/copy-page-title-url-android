@@ -117,4 +117,17 @@ class ShareFlowTest {
         complete!!("Fetched")
         assertEquals("[Fetched](https://example.com/)", restored.state.preview)
     }
+
+    @Test
+    fun `invalid input is not sent to the clipboard`() {
+        val copied = mutableListOf<String>()
+        val flow = ShareFlow(
+            copy = { text -> copied.add(text); true },
+            validate = { title, _ -> title.isNotBlank() },
+        )
+        flow.editUrl("https://example.com/")
+        assertEquals(false, flow.copyNow())
+        assertEquals(ShareFlow.Status.INVALID_INPUT, flow.state.status)
+        assertEquals(emptyList<String>(), copied)
+    }
 }
