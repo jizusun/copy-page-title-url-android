@@ -4,10 +4,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShareFlowTest {
+    private fun newFlow(
+        copy: (String) -> Boolean,
+        lookup: (String, (String?) -> Unit) -> Unit = { _, complete -> complete(null) },
+        validate: (String, String) -> Boolean = { _, _ -> true },
+    ) = ShareFlow(copy, lookup, validate)
+
     @Test
     fun `a titled share is copied only after the screen gains focus`() {
         val copied = mutableListOf<String>()
-        val flow = ShareFlow(copy = { text -> copied.add(text); true })
+        val flow = newFlow(copy = { text -> copied.add(text); true })
 
         flow.receive("https://example.com/", "Example")
         assertEquals("[Example](https://example.com/)", flow.state.preview)
@@ -22,7 +28,7 @@ class ShareFlowTest {
     fun `a missing title is fetched before the link is copied`() {
         val copied = mutableListOf<String>()
         var complete: ((String?) -> Unit)? = null
-        val flow = ShareFlow(
+        val flow = newFlow(
             copy = { text -> copied.add(text); true },
             lookup = { _, callback -> complete = callback },
         )
@@ -40,7 +46,7 @@ class ShareFlowTest {
     fun `editing during lookup preserves user input when the lookup finishes`() {
         val copied = mutableListOf<String>()
         var complete: ((String?) -> Unit)? = null
-        val flow = ShareFlow(
+        val flow = newFlow(
             copy = { text -> copied.add(text); true },
             lookup = { _, callback -> complete = callback },
         )
@@ -56,7 +62,7 @@ class ShareFlowTest {
     @Test
     fun `multiple shared urls require a selection before fetching`() {
         val requests = mutableListOf<String>()
-        val flow = ShareFlow(
+        val flow = newFlow(
             copy = { true },
             lookup = { url, _ -> requests.add(url) },
         )
@@ -72,7 +78,7 @@ class ShareFlowTest {
     @Test
     fun `failed lookup keeps the url available for a manual title`() {
         var complete: ((String?) -> Unit)? = null
-        val flow = ShareFlow(copy = { true }, lookup = { _, callback -> complete = callback })
+        val flow = newFlow(copy = { true }, lookup = { _, callback -> complete = callback })
         flow.receive("https://example.com/", null)
         complete!!(null)
         assertEquals("https://example.com/", flow.state.url)
@@ -81,7 +87,7 @@ class ShareFlowTest {
 
     @Test
     fun `manual copy keeps the screen open if copying fails`() {
-        val flow = ShareFlow(copy = { false })
+        val flow = newFlow(copy = { false })
         flow.editUrl("https://example.com/")
         flow.editTitle("Manual")
         assertEquals(false, flow.copyNow())
@@ -92,10 +98,10 @@ class ShareFlowTest {
     @Test
     fun `restoring a completed share does not copy it again`() {
         val copied = mutableListOf<String>()
-        val original = ShareFlow(copy = { text -> copied.add(text); true })
+        val original = newFlow(copy = { text -> copied.add(text); true })
         original.receive("https://example.com/", "Example")
         original.focusChanged(true)
-        val restored = ShareFlow(copy = { text -> copied.add(text); true })
+        val restored = newFlow(copy = { text -> copied.add(text); true })
         restored.restore(original.snapshot())
         restored.focusChanged(true)
         assertEquals(listOf("[Example](https://example.com/)"), copied)
@@ -106,9 +112,9 @@ class ShareFlowTest {
     fun `restoring a pending lookup resumes it`() {
         val requests = mutableListOf<String>()
         var complete: ((String?) -> Unit)? = null
-        val original = ShareFlow(copy = { true }, lookup = { _, _ -> })
+        val original = newFlow(copy = { true }, lookup = { _, _ -> })
         original.receive("https://example.com/", null)
-        val restored = ShareFlow(
+        val restored = newFlow(
             copy = { true },
             lookup = { url, callback -> requests.add(url); complete = callback },
         )
@@ -121,7 +127,7 @@ class ShareFlowTest {
     @Test
     fun `invalid input is not sent to the clipboard`() {
         val copied = mutableListOf<String>()
-        val flow = ShareFlow(
+        val flow = newFlow(
             copy = { text -> copied.add(text); true },
             validate = { title, _ -> title.isNotBlank() },
         )
@@ -135,7 +141,7 @@ class ShareFlowTest {
     fun `observers receive completed lookup state`() {
         var complete: ((String?) -> Unit)? = null
         val states = mutableListOf<ShareFlow.State>()
-        val flow = ShareFlow(copy = { true }, lookup = { _, callback -> complete = callback })
+        val flow = newFlow(copy = { true }, lookup = { _, callback -> complete = callback })
         flow.observe { states.add(it) }
         flow.receive("https://example.com/", null)
         complete!!("Fetched")
@@ -144,7 +150,7 @@ class ShareFlowTest {
 
     @Test
     fun `sharing text without a url reports the problem`() {
-        val flow = ShareFlow(copy = { true })
+        val flow = newFlow(copy = { true })
         flow.receive("No link here", null)
         assertEquals(ShareFlow.Status.NO_URL, flow.state.status)
     }
@@ -153,7 +159,7 @@ class ShareFlowTest {
     fun `closed flow ignores pending lookup results`() {
         val copied = mutableListOf<String>()
         var complete: ((String?) -> Unit)? = null
-        val flow = ShareFlow(
+        val flow = newFlow(
             copy = { text -> copied.add(text); true },
             lookup = { _, callback -> complete = callback },
         )
@@ -168,9 +174,9 @@ class ShareFlowTest {
     @Test
     fun `restoring a pending copy after focus copies exactly once`() {
         val copied = mutableListOf<String>()
-        val original = ShareFlow(copy = { true })
+        val original = newFlow(copy = { true })
         original.receive("https://example.com/", "Example")
-        val restored = ShareFlow(copy = { text -> copied.add(text); true })
+        val restored = newFlow(copy = { text -> copied.add(text); true })
         restored.focusChanged(true)
         restored.restore(original.snapshot())
         assertEquals(listOf("[Example](https://example.com/)"), copied)

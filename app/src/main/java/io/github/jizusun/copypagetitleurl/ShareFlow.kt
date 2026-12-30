@@ -1,9 +1,9 @@
 package io.github.jizusun.copypagetitleurl
 
-class ShareFlow(
+internal class ShareFlow(
     copy: (String) -> Boolean,
-    private val lookup: (String, (String?) -> Unit) -> Unit = { _, complete -> complete(null) },
-    private val validate: (String, String) -> Boolean = { _, _ -> true },
+    private val lookup: (String, (String?) -> Unit) -> Unit,
+    private val validate: (String, String) -> Boolean,
 ) {
     enum class Status { COPIED, FETCHING, FETCH_FAILED, COPY_FAILED, INVALID_INPUT, NO_URL }
 
