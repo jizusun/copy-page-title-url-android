@@ -1,7 +1,7 @@
 package io.github.jizusun.copypagetitleurl
 
 class ShareFlow(
-    private val copy: (String) -> Boolean,
+    copy: (String) -> Boolean,
     private val lookup: (String, (String?) -> Unit) -> Unit = { _, complete -> complete(null) },
     private val validate: (String, String) -> Boolean = { _, _ -> true },
 ) {
@@ -18,6 +18,7 @@ class ShareFlow(
     data class Snapshot(val state: State, val pendingCopy: Boolean)
 
     private var observer: ((State) -> Unit)? = null
+    private var copyAction: ((String) -> Boolean)? = copy
     var state = State()
         private set(value) {
             field = value
@@ -30,6 +31,12 @@ class ShareFlow(
     fun observe(observer: (State) -> Unit) {
         this.observer = observer
         observer(state)
+    }
+
+    fun close() {
+        lookupGeneration++
+        observer = null
+        copyAction = null
     }
 
     fun snapshot() = Snapshot(state, pendingCopy)
@@ -57,7 +64,7 @@ class ShareFlow(
             state = state.copy(status = Status.INVALID_INPUT)
             return false
         }
-        val success = copy(state.preview)
+        val success = copyAction?.invoke(state.preview) == true
         state = state.copy(status = if (success) Status.COPIED else Status.COPY_FAILED)
         return success
     }

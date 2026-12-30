@@ -148,4 +148,20 @@ class ShareFlowTest {
         flow.receive("No link here", null)
         assertEquals(ShareFlow.Status.NO_URL, flow.state.status)
     }
+
+    @Test
+    fun `closed flow ignores pending lookup results`() {
+        val copied = mutableListOf<String>()
+        var complete: ((String?) -> Unit)? = null
+        val flow = ShareFlow(
+            copy = { text -> copied.add(text); true },
+            lookup = { _, callback -> complete = callback },
+        )
+        flow.focusChanged(true)
+        flow.receive("https://example.com/", null)
+        flow.close()
+        complete!!("Stale")
+        assertEquals(emptyList<String>(), copied)
+        assertEquals("", flow.state.title)
+    }
 }
