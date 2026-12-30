@@ -164,4 +164,17 @@ class ShareFlowTest {
         assertEquals(emptyList<String>(), copied)
         assertEquals("", flow.state.title)
     }
+
+    @Test
+    fun `restoring a pending copy after focus copies exactly once`() {
+        val copied = mutableListOf<String>()
+        val original = ShareFlow(copy = { true })
+        original.receive("https://example.com/", "Example")
+        val restored = ShareFlow(copy = { text -> copied.add(text); true })
+        restored.focusChanged(true)
+        restored.restore(original.snapshot())
+        assertEquals(listOf("[Example](https://example.com/)"), copied)
+        restored.focusChanged(true)
+        assertEquals(1, copied.size)
+    }
 }

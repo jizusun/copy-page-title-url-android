@@ -46,7 +46,11 @@ class ShareFlow(
         lookupGeneration++
         state = snapshot.state
         pendingCopy = snapshot.pendingCopy
-        if (state.status == Status.FETCHING) selectPage(state.url, null)
+        if (state.status == Status.FETCHING) {
+            selectPage(state.url, null)
+        } else {
+            copyIfFocused()
+        }
     }
 
     fun editTitle(title: String) {
