@@ -54,6 +54,12 @@ Kotlin 2.5.0, and Android SDK 37.2. The app targets API 37 and supports API 26
 and newer. Robolectric runs the share and copy interaction tests on APIs 28 and
 37; these tests do not replace testing on a physical device.
 
+`ShareFlow` owns share selection, editing, copy state, and lookup results. Its
+tests use an in-memory lookup callback; `MainActivity` connects it to Android
+Views, the clipboard, saved instance state, and page fetching. Late lookup
+results are ignored after edits or activity destruction. The app keeps native
+Views and a plain state holder rather than adding Jetpack lifecycle dependencies.
+
 GitHub Actions caches mise tools, Gradle dependencies and build outputs, and
 Robolectric Android images. Each PR build uploads both debug and optimized APKs.
 

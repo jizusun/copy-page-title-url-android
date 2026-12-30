@@ -1,5 +1,6 @@
 package io.github.jizusun.copypagetitleurl
 
+/** Call methods and complete lookups on one thread; close when the owner is destroyed. */
 internal class ShareFlow(
     copy: (String) -> Boolean,
     private val lookup: (String, (String?) -> Unit) -> Unit,
