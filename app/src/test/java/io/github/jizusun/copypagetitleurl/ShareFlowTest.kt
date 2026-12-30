@@ -68,4 +68,14 @@ class ShareFlowTest {
         assertEquals(listOf("https://b.example"), requests)
         assertEquals(ShareFlow.Status.FETCHING, flow.state.status)
     }
+
+    @Test
+    fun `failed lookup keeps the url available for a manual title`() {
+        var complete: ((String?) -> Unit)? = null
+        val flow = ShareFlow(copy = { true }, lookup = { _, callback -> complete = callback })
+        flow.receive("https://example.com/", null)
+        complete!!(null)
+        assertEquals("https://example.com/", flow.state.url)
+        assertEquals(ShareFlow.Status.FETCH_FAILED, flow.state.status)
+    }
 }
