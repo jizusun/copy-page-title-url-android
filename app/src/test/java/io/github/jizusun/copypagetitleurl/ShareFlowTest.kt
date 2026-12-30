@@ -101,4 +101,20 @@ class ShareFlowTest {
         assertEquals(listOf("[Example](https://example.com/)"), copied)
         assertEquals(original.state, restored.state)
     }
+
+    @Test
+    fun `restoring a pending lookup resumes it`() {
+        val requests = mutableListOf<String>()
+        var complete: ((String?) -> Unit)? = null
+        val original = ShareFlow(copy = { true }, lookup = { _, _ -> })
+        original.receive("https://example.com/", null)
+        val restored = ShareFlow(
+            copy = { true },
+            lookup = { url, callback -> requests.add(url); complete = callback },
+        )
+        restored.restore(original.snapshot())
+        assertEquals(listOf("https://example.com/"), requests)
+        complete!!("Fetched")
+        assertEquals("[Fetched](https://example.com/)", restored.state.preview)
+    }
 }
