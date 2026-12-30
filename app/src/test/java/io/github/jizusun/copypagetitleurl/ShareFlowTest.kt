@@ -78,4 +78,14 @@ class ShareFlowTest {
         assertEquals("https://example.com/", flow.state.url)
         assertEquals(ShareFlow.Status.FETCH_FAILED, flow.state.status)
     }
+
+    @Test
+    fun `manual copy keeps the screen open if copying fails`() {
+        val flow = ShareFlow(copy = { false })
+        flow.editUrl("https://example.com/")
+        flow.editTitle("Manual")
+        assertEquals(false, flow.copyNow())
+        assertEquals(ShareFlow.Status.COPY_FAILED, flow.state.status)
+        assertEquals("[Manual](https://example.com/)", flow.state.preview)
+    }
 }

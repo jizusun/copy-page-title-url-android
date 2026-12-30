@@ -4,7 +4,7 @@ class ShareFlow(
     private val copy: (String) -> Boolean,
     private val lookup: (String, (String?) -> Unit) -> Unit = { _, complete -> complete(null) },
 ) {
-    enum class Status { COPIED, FETCHING, FETCH_FAILED }
+    enum class Status { COPIED, FETCHING, FETCH_FAILED, COPY_FAILED }
 
     data class State(
         val title: String = "",
@@ -24,6 +24,18 @@ class ShareFlow(
     fun editTitle(title: String) {
         lookupGeneration++
         state = state.copy(title = title, status = null)
+    }
+
+    fun editUrl(url: String) {
+        lookupGeneration++
+        state = state.copy(url = url, status = null)
+    }
+
+    fun copyNow(): Boolean {
+        pendingCopy = false
+        val success = copy(state.preview)
+        state = state.copy(status = if (success) Status.COPIED else Status.COPY_FAILED)
+        return success
     }
 
     fun selectUrl(url: String) {
@@ -68,8 +80,7 @@ class ShareFlow(
 
     private fun copyIfFocused() {
         if (focused && pendingCopy) {
-            if (copy(state.preview)) state = state.copy(status = Status.COPIED)
-            pendingCopy = false
+            copyNow()
         }
     }
 }
