@@ -14,8 +14,15 @@ class ShareFlow(
         private set
     private var focused = false
     private var pendingCopy = false
+    private var lookupGeneration = 0
+
+    fun editTitle(title: String) {
+        lookupGeneration++
+        state = state.copy(title = title, status = null)
+    }
 
     fun receive(text: String, subject: String?) {
+        val generation = ++lookupGeneration
         val shared = SharedPage.parse(text, subject)
         if (shared.urls.size == 1) {
             val url = shared.urls.single()
@@ -27,7 +34,7 @@ class ShareFlow(
             } else {
                 state = State(url = url, status = Status.FETCHING)
                 lookup(url) { fetched ->
-                    if (fetched != null) {
+                    if (generation == lookupGeneration && fetched != null) {
                         state = state.copy(title = fetched, status = null)
                         pendingCopy = true
                         copyIfFocused()

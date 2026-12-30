@@ -35,4 +35,21 @@ class ShareFlowTest {
         assertEquals("[Fetched](https://example.com/)", flow.state.preview)
         assertEquals(listOf("[Fetched](https://example.com/)"), copied)
     }
+
+    @Test
+    fun `editing during lookup preserves user input when the lookup finishes`() {
+        val copied = mutableListOf<String>()
+        var complete: ((String?) -> Unit)? = null
+        val flow = ShareFlow(
+            copy = { text -> copied.add(text); true },
+            lookup = { _, callback -> complete = callback },
+        )
+        flow.focusChanged(true)
+        flow.receive("https://example.com/", null)
+        flow.editTitle("Manual")
+        complete!!("Stale")
+        assertEquals("[Manual](https://example.com/)", flow.state.preview)
+        assertEquals(null, flow.state.status)
+        assertEquals(emptyList<String>(), copied)
+    }
 }
