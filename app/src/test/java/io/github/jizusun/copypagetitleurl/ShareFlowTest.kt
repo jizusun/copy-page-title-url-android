@@ -88,4 +88,17 @@ class ShareFlowTest {
         assertEquals(ShareFlow.Status.COPY_FAILED, flow.state.status)
         assertEquals("[Manual](https://example.com/)", flow.state.preview)
     }
+
+    @Test
+    fun `restoring a completed share does not copy it again`() {
+        val copied = mutableListOf<String>()
+        val original = ShareFlow(copy = { text -> copied.add(text); true })
+        original.receive("https://example.com/", "Example")
+        original.focusChanged(true)
+        val restored = ShareFlow(copy = { text -> copied.add(text); true })
+        restored.restore(original.snapshot())
+        restored.focusChanged(true)
+        assertEquals(listOf("[Example](https://example.com/)"), copied)
+        assertEquals(original.state, restored.state)
+    }
 }

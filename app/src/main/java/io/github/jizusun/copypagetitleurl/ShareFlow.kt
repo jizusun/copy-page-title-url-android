@@ -14,12 +14,21 @@ class ShareFlow(
     ) {
         val preview: String get() = MarkdownLink.format(title, url)
     }
+    data class Snapshot(val state: State, val pendingCopy: Boolean)
 
     var state = State()
         private set
     private var focused = false
     private var pendingCopy = false
     private var lookupGeneration = 0
+
+    fun snapshot() = Snapshot(state, pendingCopy)
+
+    fun restore(snapshot: Snapshot) {
+        lookupGeneration++
+        state = snapshot.state
+        pendingCopy = snapshot.pendingCopy
+    }
 
     fun editTitle(title: String) {
         lookupGeneration++
