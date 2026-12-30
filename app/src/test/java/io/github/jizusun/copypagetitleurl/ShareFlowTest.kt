@@ -141,4 +141,11 @@ class ShareFlowTest {
         complete!!("Fetched")
         assertEquals("[Fetched](https://example.com/)", states.last().preview)
     }
+
+    @Test
+    fun `sharing text without a url reports the problem`() {
+        val flow = ShareFlow(copy = { true })
+        flow.receive("No link here", null)
+        assertEquals(ShareFlow.Status.NO_URL, flow.state.status)
+    }
 }

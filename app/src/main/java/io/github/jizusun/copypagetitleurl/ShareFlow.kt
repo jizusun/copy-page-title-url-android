@@ -5,7 +5,7 @@ class ShareFlow(
     private val lookup: (String, (String?) -> Unit) -> Unit = { _, complete -> complete(null) },
     private val validate: (String, String) -> Boolean = { _, _ -> true },
 ) {
-    enum class Status { COPIED, FETCHING, FETCH_FAILED, COPY_FAILED, INVALID_INPUT }
+    enum class Status { COPIED, FETCHING, FETCH_FAILED, COPY_FAILED, INVALID_INPUT, NO_URL }
 
     data class State(
         val title: String = "",
@@ -70,6 +70,7 @@ class ShareFlow(
         lookupGeneration++
         val shared = SharedPage.parse(text, subject)
         when (shared.urls.size) {
+            0 -> state = State(status = Status.NO_URL)
             1 -> selectPage(shared.urls.single(), shared.title)
             in 2..Int.MAX_VALUE -> state = State(choices = shared.urls)
         }
